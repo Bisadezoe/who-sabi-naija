@@ -286,3 +286,27 @@ footer,.universe-footer{border-color:#173b30;color:#739184}
 .footer-links a:hover{color:#8cf0c9}
 @media(max-width:680px){.feedback-meta-row,.install-grid{grid-template-columns:1fr}}
 
+/* GTA-Lagos Street HUD Hero Integration */
+.gta-hero-frame{position:relative;width:100%;max-width:460px;aspect-ratio:1/1;border-radius:20px;overflow:hidden;border:2px solid #2b7a5a;box-shadow:0 24px 60px rgba(0,0,0,0.65),0 0 40px rgba(78,240,192,0.16);background:#07140f}
+.gta-hero-img{width:100%;height:100%;object-fit:cover;display:block}
+.gta-hero-vignette{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,11,9,0.55) 0%,transparent 35%,transparent 65%,rgba(3,11,9,0.82) 100%);pointer-events:none}
+.gta-hud-top{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;z-index:2}
+.gta-hud-left{display:flex;align-items:center;gap:10px}
+.gta-hud-emblem{display:grid;place-items:center;width:46px;height:46px;border:2px solid #ebfff8;border-radius:10px;background:rgba(5,18,13,0.85);color:#63f1c7;font:900 .85rem 'Space Grotesk',sans-serif;letter-spacing:.05em;box-shadow:0 4px 14px rgba(0,0,0,0.5)}
+.gta-hud-stats{display:grid;gap:3px}
+.gta-clock{font:800 .95rem/1 'Space Grotesk',sans-serif;color:#ffffff;text-shadow:0 2px 4px #000}
+.gta-health{width:88px;height:7px;border:1px solid #000;background:#3a1212;border-radius:2px;overflow:hidden}
+.gta-health i{display:block;width:82%;height:100%;background:linear-gradient(90deg,#d93838,#ff5c5c)}
+.gta-cash{font:800 .7rem/1 'Space Grotesk',sans-serif;color:#4ef088;letter-spacing:.08em;text-shadow:0 1px 3px #000}
+.gta-stars{font-size:.72rem;color:#f7c948;letter-spacing:.12em;text-shadow:0 1px 3px #000}
+.gta-hud-badge{text-align:right;line-height:.92;padding:6px 10px;border-radius:8px;background:rgba(5,18,13,0.72);border:1px solid rgba(78,240,192,0.45)}
+.gta-hud-badge strong{display:block;font:900 1.05rem 'Space Grotesk',sans-serif;color:#ffffff;letter-spacing:.04em;text-shadow:0 2px 0 #15803d}
+.gta-hud-badge span{display:block;font:800 1.05rem 'Space Grotesk',sans-serif;color:#4ef0c0;letter-spacing:.03em;text-shadow:0 2px 0 #052e16}
+.gta-street-sign{position:absolute;top:76px;left:50%;transform:translateX(-50%);padding:4px 12px;border:1.5px solid #e5e7eb;border-radius:4px;background:#14532d;color:#ffffff;font:800 .58rem 'Space Grotesk',sans-serif;letter-spacing:.14em;box-shadow:0 4px 12px rgba(0,0,0,0.45);z-index:2}
+.gta-hud-bottom{position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;z-index:2}
+.gta-radar{position:relative;width:54px;height:54px;border-radius:50%;border:3px solid #111827;box-shadow:0 0 0 2px #4ef0c0,0 6px 16px rgba(0,0,0,0.6);background:radial-gradient(circle at 40% 45%,#22c55e 0%,#15803d 48%,#1f2937 78%);display:grid;place-items:center}
+.gta-radar:after{content:"";width:8px;height:8px;border-radius:50%;background:#ffffff;box-shadow:0 0 6px #4ef0c0}
+.gta-radar span{position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px 4px;border-radius:4px;background:#030b09;color:#ffffff;font:800 .5rem 'Space Grotesk',sans-serif}
+.gta-hud-pill{padding:7px 12px;border-radius:999px;background:rgba(5,18,13,0.85);border:1px solid rgba(78,240,192,0.5);color:#8af5d8;font:800 .56rem 'Space Grotesk',sans-serif;letter-spacing:.14em}
+@media(max-width:760px){.gta-hero-frame{max-width:360px;margin:18px auto 0}}
+
