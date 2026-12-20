@@ -16,21 +16,59 @@ export default function AuthForm({ mode, notice }: { mode: Mode; notice?: string
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [acceptedPolicies, setAcceptedPolicies] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [message, setMessage] = useState<Msg | null>(notice ? { text: notice, kind: "info" } : null);
   const [busy, setBusy] = useState(false);
 
   const say = (text: string, kind: Msg["kind"]) => setMessage({ text, kind });
+
+  async function resendConfirmation() {
+    if (busy) return;
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      say("Enter your email address first so we can resend the confirmation link.", "error");
+      return;
+    }
+    setBusy(true);
+    try {
+      const supabase = createClient();
+      const origin = window.location.origin;
+      const next = safeNext(new URLSearchParams(window.location.search).get("next"));
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: trimmedEmail,
+        options: {
+          emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+        },
+      });
+      if (error) throw error;
+      say("Confirmation email resent! Check your inbox and spam folder.", "success");
+      setNeedsConfirmation(false);
+    } catch (error) {
+      say(friendlyAuthError(error), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
     setMessage(null);
+    setNeedsConfirmation(false);
     try {
       const supabase = createClient();
       const origin = window.location.origin;
+      const next = safeNext(new URLSearchParams(window.location.search).get("next"));
 
       if (mode === "signup") {
+        if (!acceptedPolicies) {
+          say("Please accept the Security & Privacy Policy and Terms of Service to create an account.", "error");
+          return;
+        }
         const name = displayName.trim();
         if (!NAME_RE.test(name)) {
           say("Player name must be 2–24 characters: letters, numbers or underscore only.", "error");
@@ -42,12 +80,13 @@ export default function AuthForm({ mode, notice }: { mode: Mode; notice?: string
           say("That player name is taken. Try another one.", "error");
           return;
         }
+        const trimmedEmail = email.trim();
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: trimmedEmail,
           password,
           options: {
             data: { display_name: name },
-            emailRedirectTo: `${origin}/auth/callback?next=/dashboard`
+            emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`
           }
         });
         if (error) throw error;
@@ -56,15 +95,34 @@ export default function AuthForm({ mode, notice }: { mode: Mode; notice?: string
           say("An account with this email already exists. Try signing in instead.", "error");
           return;
         }
+        // Trigger welcome / account-creation email notification in the background.
+        void fetch("/api/auth/welcome-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: trimmedEmail,
+            displayName: name,
+            userId: data.user?.id ?? null,
+          }),
+        }).catch(() => {
+          // Non-blocking: account creation succeeds even if notification fails.
+        });
+
         if (data.session) {
-          window.location.assign("/dashboard"); // email confirmation is switched off
+          window.location.assign(next); // email confirmation is switched off
           return;
         }
+        setNeedsConfirmation(true);
         say("Almost there! We sent a confirmation link to your email. Open it, then sign in.", "success");
       } else if (mode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        if (error) throw error;
-        const next = safeNext(new URLSearchParams(window.location.search).get("next"));
+        const trimmedEmail = email.trim();
+        const { error } = await supabase.auth.signInWithPassword({ email: trimmedEmail, password });
+        if (error) {
+          if (error.message.toLowerCase().includes("email not confirmed")) {
+            setNeedsConfirmation(true);
+          }
+          throw error;
+        }
         window.location.assign(next);
       } else if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
@@ -115,22 +173,74 @@ export default function AuthForm({ mode, notice }: { mode: Mode; notice?: string
       )}
       {mode !== "forgot" && (
         <label>{mode === "reset" ? "New password" : "Password"}
-          <input type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            value={password} onChange={e => setPassword(e.target.value)}
-            minLength={8} maxLength={72} placeholder="At least 8 characters" required />
+          <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+            <input
+              type={showPassword ? "text" : "password"}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              minLength={8}
+              maxLength={72}
+              placeholder="At least 8 characters"
+              style={{ width: "100%", paddingRight: "4.5rem" }}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(v => !v)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              style={{
+                position: "absolute",
+                right: "0.75rem",
+                background: "transparent",
+                border: 0,
+                color: "inherit",
+                opacity: 0.75,
+                cursor: "pointer",
+                fontSize: "0.8rem",
+                fontWeight: 600,
+              }}
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
         </label>
       )}
       {mode === "reset" && (
         <label>Confirm new password
-          <input type="password" autoComplete="new-password" value={confirm}
+          <input type={showPassword ? "text" : "password"} autoComplete="new-password" value={confirm}
             onChange={e => setConfirm(e.target.value)} minLength={8} maxLength={72} required />
+        </label>
+      )}
+      {mode === "signup" && (
+        <label style={{ display: "flex", alignItems: "flex-start", gap: "0.55rem", fontSize: "0.82rem", lineHeight: 1.4, cursor: "pointer" }}>
+          <input
+            type="checkbox"
+            checked={acceptedPolicies}
+            onChange={e => setAcceptedPolicies(e.target.checked)}
+            style={{ width: "auto", marginTop: "0.2rem" }}
+            required
+          />
+          <span>
+            I agree to the <Link href="/terms" style={{ textDecoration: "underline" }}>Terms of Service</Link> and{" "}
+            <Link href="/security" style={{ textDecoration: "underline" }}>Security &amp; Privacy Policy</Link>, and consent to account-creation email notifications.
+          </span>
         </label>
       )}
       {mode === "login" && (
         <Link className="form-link" href="/forgot-password">Forgot your password?</Link>
       )}
       <button className="primary-button" disabled={busy}>{busy ? "Please wait…" : label}</button>
+      {needsConfirmation && (
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={resendConfirmation}
+          disabled={busy}
+        >
+          Resend confirmation email
+        </button>
+      )}
       {message && (
         <p className={`form-message ${message.kind}`} role={message.kind === "error" ? "alert" : "status"}>
           {message.text}

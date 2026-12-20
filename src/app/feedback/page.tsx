@@ -102,8 +102,8 @@ export default async function FeedbackPage({ searchParams }: Props) {
                 players can submit reviews right here and moderators can triage them in{" "}
                 <code>/admin</code>.
               </p>
-              <Link className="universe-primary" href="/demo">
-                EXPLORE DEMO ↗
+              <Link className="universe-primary" href="/games/who-sabi-naija">
+                PLAY SOLO ARENA ↗
               </Link>
             </div>
           ) : !user ? (

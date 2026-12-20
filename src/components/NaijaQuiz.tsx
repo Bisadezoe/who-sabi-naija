@@ -42,6 +42,8 @@ export default function NaijaQuiz() {
   const [loading, setLoading] = useState(false);
   const [bankSource, setBankSource] = useState<"database" | "local">("local");
   const [loadError, setLoadError] = useState("");
+  const [syncStatus, setSyncStatus] = useState<"idle" | "syncing" | "synced" | "guest" | "error">("idle");
+  const [xpEarned, setXpEarned] = useState<number | null>(null);
   const question = questions[index];
 
   const advance = useCallback(() => {
@@ -63,6 +65,35 @@ export default function NaijaQuiz() {
   useEffect(() => {
     if (started && seconds === 0 && selected === null && !finished) setTimedOut(true);
   }, [started, seconds, selected, finished]);
+
+  useEffect(() => {
+    if (!finished || questions.length === 0 || syncStatus !== "idle") return;
+    let active = true;
+    setSyncStatus("syncing");
+    fetch("/api/solo-result", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ correct: score, total: questions.length }),
+    })
+      .then(res => res.json())
+      .then((payload: { synced?: boolean; reason?: string; result?: { xp_earned?: number } }) => {
+        if (!active) return;
+        if (payload.synced) {
+          setXpEarned(payload.result?.xp_earned ?? null);
+          setSyncStatus("synced");
+        } else if (payload.reason === "unauthenticated") {
+          setSyncStatus("guest");
+        } else {
+          setSyncStatus("error");
+        }
+      })
+      .catch(() => {
+        if (active) setSyncStatus("error");
+      });
+    return () => {
+      active = false;
+    };
+  }, [finished, questions.length, score, syncStatus]);
 
   function choose(option: number) {
     if (selected !== null || timedOut || !question) return;
@@ -102,6 +133,8 @@ export default function NaijaQuiz() {
     setFinished(false);
     setStarted(true);
     setTimedOut(false);
+    setSyncStatus("idle");
+    setXpEarned(null);
     setLoading(false);
   }
 
@@ -133,7 +166,22 @@ export default function NaijaQuiz() {
       <h1>{score >= 8 ? "Correct! You sabi Naija." : score >= 5 ? "You get the vibe!" : "Keep learning, champion."}</h1>
       <p className="muted">You answered {score} out of {questions.length} questions correctly.</p>
       <p className="muted small">Question bank: {totalQuestions.toLocaleString()} available · Delivery: {bankSource === "database" ? "Central database" : "Local fallback"}.</p>
-      <div className="result-actions"><button className="primary-button" onClick={restart}>Play again ↻</button><Link className="secondary-button" href="/dashboard">Back to dashboard</Link></div>
+      {syncStatus === "syncing" && <p className="fine-print">Syncing XP to leaderboard…</p>}
+      {syncStatus === "synced" && (
+        <p className="form-message success">
+          {xpEarned ? `+${xpEarned} XP` : "Score"} synced to your profile &amp; leaderboard!
+        </p>
+      )}
+      {syncStatus === "guest" && (
+        <p className="fine-print">
+          <Link href="/login?next=%2Fgames%2Fwho-sabi-naija">Sign in</Link> to save your XP and appear on the leaderboard.
+        </p>
+      )}
+      <div className="result-actions">
+        <button className="primary-button" onClick={restart}>Play again ↻</button>
+        <Link className="secondary-button" href="/leaderboard">Leaderboard ↗</Link>
+        <Link className="secondary-button" href="/dashboard">Back to dashboard</Link>
+      </div>
     </section>
   );
 
