@@ -1,0 +1,97 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "Live HTTPS URL of your deployed Who Sabi Naija web app (e.g. https://who-sabi-naija.vercel.app)"
+        required: true
+        type: string
+      build_type:
+        description: "APK build type"
+        required: false
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release-unsigned
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Validate app URL
+        env:
+          APP_URL: ${{ inputs.app_url }}
+        run: |
+          if [[ ! "$APP_URL" =~ ^https:// ]]; then
+            echo "::error::APP_URL must start with https://"
+            exit 1
+          fi
+          jq --arg url "${APP_URL%/}" \
+            '.server = { url: $url, cleartext: false, errorPath: "index.html" }' \
+            capacitor.config.json > capacitor.config.tmp.json
+          mv capacitor.config.tmp.json capacitor.config.json
+
+      - name: Install Capacitor tooling
+        run: |
+          mkdir -p /tmp/wsn-apk
+          cp capacitor.config.json /tmp/wsn-apk/
+          cp -r mobile-shell /tmp/wsn-apk/
+          cd /tmp/wsn-apk
+          npm init -y
+          npm install @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
+          npx cap add android
+
+      - name: Copy app launcher icons
+        run: |
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "/tmp/wsn-apk/android/app/src/main/res/$dir"
+            cp public/icons/icon-512.png "/tmp/wsn-apk/android/app/src/main/res/$dir/ic_launcher.png"
+            cp public/icons/icon-512.png "/tmp/wsn-apk/android/app/src/main/res/$dir/ic_launcher_round.png"
+            cp public/icons/icon-maskable-512.png "/tmp/wsn-apk/android/app/src/main/res/$dir/ic_launcher_foreground.png"
+          done
+          cd /tmp/wsn-apk && npx cap sync android
+
+      - name: Build APK with Gradle
+        working-directory: /tmp/wsn-apk/android
+        run: |
+          chmod +x gradlew
+          if [ "${{ inputs.build_type }}" = "release-unsigned" ]; then
+            ./gradlew assembleRelease
+          else
+            ./gradlew assembleDebug
+          fi
+
+      - name: Collect APK artifact
+        run: |
+          mkdir -p apk-output
+          if [ "${{ inputs.build_type }}" = "release-unsigned" ]; then
+            cp /tmp/wsn-apk/android/app/build/outputs/apk/release/app-release-unsigned.apk apk-output/who-sabi-naija-release-unsigned.apk
+          else
+            cp /tmp/wsn-apk/android/app/build/outputs/apk/debug/app-debug.apk apk-output/who-sabi-naija-debug.apk
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: who-sabi-naija-android-apk
+          path: apk-output/*.apk
+          retention-days: 30

@@ -1,0 +1,10 @@
+{
+  "appId": "com.whosabinaija.app",
+  "appName": "Who Sabi Naija",
+  "webDir": "mobile-shell",
+  "backgroundColor": "#030b09",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#030b09"
+  }
+}

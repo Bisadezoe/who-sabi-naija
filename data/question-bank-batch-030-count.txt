@@ -1,0 +1,5 @@
+Batch 030 — Build 042
+Candidate questions: 134
+Exact-normalized duplicates excluded: 14
+Net-new questions retained: 120
+Review status: needs_review

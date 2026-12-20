@@ -1,0 +1,9 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+export default async function MatchHistory(){
+ const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user) redirect("/login");
+ const {data:results,error}=await supabase.from("game_match_results").select("room_id,score,correct_answers,completed_at,game_rooms(code,game_slug)").eq("player_id",user.id).order("completed_at",{ascending:false}).limit(50);
+ return <main className="shell dashboard"><nav className="nav"><Link className="brand" href="/">NAIJA<span>PLAY</span></Link><Link className="text-button" href="/dashboard">Dashboard ↗</Link></nav><section className="welcome"><p className="eyebrow">YOUR COMPETITIVE RECORD</p><h1>Match <span>history.</span></h1><p className="muted">Your latest completed multiplayer matches.</p></section><section className="panel">{error?<p className="muted">Match history is unavailable. Apply migrations 001–006.</p>:!results?.length?<p className="muted">No completed multiplayer matches yet. Create a room and challenge a friend.</p>:results.map((r:Record<string,any>)=><article className="history-row" key={`${r.room_id}-${r.completed_at}`}><div><strong>{r.game_rooms?.game_slug?.replaceAll("-"," ")||"NAIJA PLAY MATCH"}</strong><p className="muted small">Room {r.game_rooms?.code||r.room_id.slice(0,8)} · {new Date(r.completed_at).toLocaleString()}</p></div><div className="history-score"><strong>{r.score} XP</strong><small>{r.correct_answers}/10 correct</small></div></article>)}</section><p className="fine-print">Only completed multiplayer matches appear here. Solo practice results are not yet stored on your account.</p></main>;
+}

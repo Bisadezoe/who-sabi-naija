@@ -1,0 +1,4 @@
+Batch 019 — 45 new unique question drafts.
+Categories: geography, history, culture, food, music, Nollywood, sports, science, business, education, language.
+All 45 records passed structural validation: four distinct options, correct answer included, explanation present, unique prompt against earlier local and JSONL content.
+Review status: needs_review. Source URLs are blank pending fact-by-fact verification; do not publish automatically.

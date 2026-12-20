@@ -1,0 +1,5 @@
+"use server";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+export async function startQuestBattleAction(formData:FormData){const db=await createClient();const {data:{user}}=await db.auth.getUser();if(!user)redirect("/login");const key=String(formData.get("enemyKey")||"");const {error}=await db.rpc("start_naija_quest_battle",{p_enemy_key:key});redirect(error?`/naija-quest/battle?error=${encodeURIComponent(error.message)}`:"/naija-quest/battle");}
+export async function questCombatTurnAction(formData:FormData){const db=await createClient();const {data:{user}}=await db.auth.getUser();if(!user)redirect("/login");const action=String(formData.get("action")||"");const {data,error}=await db.rpc("play_naija_quest_turn",{p_action:action});redirect(error?`/naija-quest/battle?error=${encodeURIComponent(error.message)}`:`/naija-quest/battle?result=${encodeURIComponent(data?.status||"active")}&xp=${encodeURIComponent(String(data?.xp_awarded||0))}`);}

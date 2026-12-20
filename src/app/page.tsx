@@ -1,0 +1,17 @@
+import Link from "next/link";
+
+const modes = [
+  { number: "01", title: "WHO SABI NAIJA?", detail: "The knowledge arena", href: "/games/who-sabi-naija", status: "PLAY NOW" },
+  { number: "02", title: "1 VS 1 BATTLES", detail: "Challenge your people", href: "/login?next=%2Frooms", status: "MULTIPLAYER" },
+  { number: "03", title: "TOURNAMENTS", detail: "Rise through the bracket", href: "/login?next=%2Ftournaments", status: "COMPETE" },
+  { number: "04", title: "PLAYER RANKS", detail: "Build your reputation", href: "/login?next=%2Fleaderboard", status: "CLIMB" },
+];
+
+export default function Home() {
+  return <main className="universe-landing">
+    <nav className="landing-nav"><Link className="landing-brand" href="/">WHO SABI<span>NAIJA</span><small>NAIJA PLAY UNIVERSE</small></Link><div><Link href="/install">GET APP</Link><Link href="/feedback">REVIEW</Link><Link href="/login">SIGN IN</Link><Link className="landing-join" href="/signup">JOIN ↗</Link></div></nav>
+    <section className="landing-hero"><div className="landing-copy"><p className="universe-kicker"><i/> WHO SABI NAIJA · THE UNIVERSE IS OPEN</p><h1>Your people.<br/><span>Your games.</span><br/>Your legacy.</h1><p>One universe. Different ways to play. Compete with your people, rep your roots and build a name that carries.</p><div className="welcome-ctas"><Link className="universe-primary" href="/signup">CREATE YOUR PLAYER ID <b>↗</b></Link><Link className="universe-secondary" href="/demo">TRY THE DEMO</Link></div><div className="landing-proof"><span>01 <small>ONE PLAYER ID</small></span><span>∞ <small>WAYS TO PLAY</small></span><span>NG <small>BUILT FOR THE CULTURE</small></span></div></div><div className="landing-visual"><div className="landing-orbit orbit-a"/><div className="landing-orbit orbit-b"/><div className="landing-core"><b>WSN</b><small>PLAY · COMPETE · CONQUER</small></div><span className="visual-label label-a">KNOWLEDGE</span><span className="visual-label label-b">CULTURE</span><span className="visual-label label-c">COMPETITION</span></div></section>
+    <section className="landing-modes"><div className="section-heading"><div><p className="universe-kicker">PICK YOUR MODE</p><h2>Find your arena.</h2></div><p className="section-note">ONE UNIVERSE. MANY EXPERIENCES.</p></div><div className="landing-mode-grid">{modes.map(mode=><Link href={mode.href} key={mode.number} className="landing-mode"><span>{mode.number}</span><small>{mode.status}</small><h3>{mode.title}</h3><p>{mode.detail}</p><b>ENTER ↗</b></Link>)}</div></section>
+    <footer className="landing-footer"><span>© 2026 WHO SABI NAIJA</span><div className="footer-links"><Link href="/install">INSTALL PWA / APK</Link><Link href="/feedback">SEND REVIEW &amp; FEEDBACK</Link><span>BUILT FOR THE CULTURE.</span></div></footer>
+  </main>;
+}
