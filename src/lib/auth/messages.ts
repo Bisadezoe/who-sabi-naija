@@ -8,7 +8,8 @@ export function friendlyAuthError(error: unknown): string {
   if (m.includes("email not confirmed")) return "Please confirm your email first. Check your inbox (and spam folder) for the link.";
   if (m.includes("already registered") || m.includes("already been registered")) return "An account with this email already exists. Try signing in instead.";
   if (m.includes("database error saving new user")) return "That player name could not be used. Please choose a different one.";
-  if (m.includes("rate limit") || m.includes("too many") || m.includes("over_email_send_rate_limit")) return "Too many attempts. Please wait a few minutes and try again.";
+  if (m.includes("over_email_send_rate_limit") || m.includes("email rate limit")) return "Sign-up emails are temporarily rate-limited. Please try again in a few minutes.";
+  if (m.includes("rate limit") || m.includes("too many")) return "Too many attempts. Please wait a few minutes and try again.";
   if (m.includes("password should be") || m.includes("weak password")) return "Password is too weak. Use at least 8 characters with a mix of letters and numbers.";
   if (m.includes("same password")) return "Choose a password different from your current one.";
   if (m.includes("failed to fetch") || m.includes("network")) return "Network problem. Check your connection and try again.";

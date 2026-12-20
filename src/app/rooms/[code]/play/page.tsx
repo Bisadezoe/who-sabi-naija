@@ -10,5 +10,5 @@ export default async function MatchPage({ params }: { params: Promise<{ code: st
   if (!room) notFound();
   const { data: member } = await supabase.from("game_room_players").select("player_id").eq("room_id",room.id).eq("player_id",user.id).maybeSingle();
   if (!member) redirect("/rooms");
-  return <main className="shell game-shell"><nav className="nav"><Link className="brand" href="/">NAIJA<span>PLAY</span></Link><Link className="text-button" href={`/rooms/${code}`}>← Match room</Link></nav><RoomMatch code={code} userId={user.id} hostId={room.host_id}/></main>;
+  return <main className="shell game-shell"><nav className="nav"><Link className="brand" href="/">NAIJA<span>PLAY</span></Link><Link className="text-button" href={`/rooms/${code}`}>← Match room</Link></nav><RoomMatch roomId={room.id} code={code} userId={user.id} hostId={room.host_id}/></main>;
 }

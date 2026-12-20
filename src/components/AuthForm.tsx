@@ -80,40 +80,87 @@ export default function AuthForm({ mode, notice }: { mode: Mode; notice?: string
           say("That player name is taken. Try another one.", "error");
           return;
         }
-        const trimmedEmail = email.trim();
-        const { data, error } = await supabase.auth.signUp({
-          email: trimmedEmail,
-          password,
-          options: {
-            data: { display_name: name },
-            emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`
-          }
+        const trimmedEmail = email.trim().toLowerCase();
+
+        // Try server-side instant signup first (auto-confirms without hitting Supabase's 2/hr default SMTP limit).
+        const signupRes = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: trimmedEmail,
+            password,
+            displayName: name,
+            acceptedPolicies,
+          }),
         });
-        if (error) throw error;
-        // Supabase hides duplicate emails: it returns a user with no identities and no error.
-        if (data.user && data.user.identities && data.user.identities.length === 0) {
-          say("An account with this email already exists. Try signing in instead.", "error");
+        const signupPayload = (await signupRes.json().catch(() => ({}))) as {
+          ok?: boolean;
+          fallback?: boolean;
+          userId?: string | null;
+          error?: string;
+        };
+
+        if (!signupRes.ok) {
+          say(signupPayload.error || "Could not create your account. Please try again.", "error");
           return;
         }
-        // Trigger welcome / account-creation email notification in the background.
+
+        let createdUserId: string | null = signupPayload.userId ?? null;
+
+        if (signupPayload.ok) {
+          // Account is already confirmed on the server; sign straight in.
+          const { error: signInError } = await supabase.auth.signInWithPassword({
+            email: trimmedEmail,
+            password,
+          });
+          if (signInError) throw signInError;
+        } else {
+          // Fallback when SUPABASE_SERVICE_ROLE_KEY is not set: use standard client signup.
+          const { data, error } = await supabase.auth.signUp({
+            email: trimmedEmail,
+            password,
+            options: {
+              data: { display_name: name },
+              emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`
+            }
+          });
+          if (error) throw error;
+          // Supabase hides duplicate emails: it returns a user with no identities and no error.
+          if (data.user && data.user.identities && data.user.identities.length === 0) {
+            say("An account with this email already exists. Try signing in instead.", "error");
+            return;
+          }
+          createdUserId = data.user?.id ?? null;
+
+          if (!data.session) {
+            // If Supabase still has email confirmation enabled, try direct sign-in first; otherwise inform user.
+            const { error: directSignInError } = await supabase.auth.signInWithPassword({
+              email: trimmedEmail,
+              password,
+            });
+            if (directSignInError) {
+              setNeedsConfirmation(true);
+              say("Account created! Please check your email to confirm, then sign in.", "success");
+              return;
+            }
+          }
+        }
+
+        // Trigger optional welcome notification in the background (non-blocking).
         void fetch("/api/auth/welcome-email", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             email: trimmedEmail,
             displayName: name,
-            userId: data.user?.id ?? null,
+            userId: createdUserId,
           }),
         }).catch(() => {
           // Non-blocking: account creation succeeds even if notification fails.
         });
 
-        if (data.session) {
-          window.location.assign(next); // email confirmation is switched off
-          return;
-        }
-        setNeedsConfirmation(true);
-        say("Almost there! We sent a confirmation link to your email. Open it, then sign in.", "success");
+        window.location.assign(next);
+        return;
       } else if (mode === "login") {
         const trimmedEmail = email.trim();
         const { error } = await supabase.auth.signInWithPassword({ email: trimmedEmail, password });

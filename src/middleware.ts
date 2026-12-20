@@ -20,6 +20,17 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
+  const hasAuthCookie = request.cookies.getAll().some(c => c.name.startsWith("sb-"));
+  if (!hasAuthCookie) {
+    if (matches(pathname, PROTECTED)) {
+      const target = new URL("/login", request.url);
+      target.searchParams.set("next", pathname);
+      target.searchParams.set("error", "session_expired");
+      return NextResponse.redirect(target);
+    }
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(url, key, {
@@ -56,5 +67,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.json|offline.html|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"]
+  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|sw.js|manifest.json|offline.html|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"]
 };

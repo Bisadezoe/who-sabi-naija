@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 type Question = { category: string; prompt: string; options: string[]; explanation: string };
 type Score = { player_id: string; score: number; correct_answers: number };
 type State = { status: string; question_number: number; total_questions: number; question: Question | null; selected_index: number | null; scores: Score[]; deadline: string | null };
-export default function RoomMatch({ code, userId, hostId }: { code: string; userId: string; hostId: string }) {
+export default function RoomMatch({ roomId, code, userId, hostId }: { roomId: string; code: string; userId: string; hostId: string }) {
   const supabase = useMemo(() => createClient(), []);
   const [game, setGame] = useState<State | null>(null);
   const [seconds, setSeconds] = useState(15);
@@ -24,13 +24,13 @@ export default function RoomMatch({ code, userId, hostId }: { code: string; user
 
   useEffect(() => {
     void refresh();
-    const channel = supabase.channel(`match-${code}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "game_rooms" }, () => void refresh())
-      .on("postgres_changes", { event: "*", schema: "public", table: "game_match_answers" }, () => void refresh())
+    const channel = supabase.channel(`match-${roomId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "game_rooms", filter: `id=eq.${roomId}` }, () => void refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "game_match_answers", filter: `room_id=eq.${roomId}` }, () => void refresh())
       .subscribe();
-    const poll = window.setInterval(() => void refresh(), 1500);
+    const poll = window.setInterval(() => void refresh(), 5000);
     return () => { window.clearInterval(poll); void supabase.removeChannel(channel); };
-  }, [refresh, supabase, code]);
+  }, [refresh, supabase, roomId]);
 
   useEffect(() => {
     if (!game?.deadline || game.status !== "playing") return;
