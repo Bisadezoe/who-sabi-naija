@@ -36,12 +36,12 @@ export async function sendAccountCreatedEmail(
       <p style="font-size:12px;letter-spacing:0.12em;color:#63f1c7;margin:0 0 8px;">WHO SABI NAIJA · ACCOUNT SECURITY</p>
       <h1 style="margin:0 0 12px;font-size:22px;color:#ffffff;">Welcome to the arena, ${safeName}!</h1>
       <p style="line-height:1.6;color:#c2ddd3;margin:0 0 16px;">
-        Your Who Sabi Naija player account was just created. Confirm your email using the verification link sent by our authentication service, then sign in to sync your XP and climb the national leaderboard.
+        Your Who Sabi Naija player account is ready! Jump right in to sync your XP and climb the national leaderboard.
       </p>
       <div style="padding:14px 16px;background:#0c221b;border:1px solid #1f5c47;border-radius:10px;margin:0 0 18px;">
         <strong style="display:block;margin-bottom:6px;color:#8af5d8;">Security reminders</strong>
         <ul style="margin:0;padding-left:18px;color:#c2ddd3;line-height:1.6;font-size:14px;">
-          <li>Never share your password or confirmation links with anyone.</li>
+          <li>Never share your password with anyone.</li>
           <li>If you did not create this account, reset your password or contact our team immediately.</li>
           <li>Review our <a href="${siteUrl}/security" style="color:#63f1c7;">Security &amp; Privacy Policy</a> anytime.</li>
         </ul>
@@ -54,12 +54,12 @@ export async function sendAccountCreatedEmail(
   const text = [
     `Welcome to Who Sabi Naija, ${params.displayName}!`,
     "",
-    "Your player account was just created. Please confirm your email using the verification link sent by our authentication service, then sign in to sync your XP to the leaderboard.",
+    "Your player account is ready! Sign in anytime to sync your XP to the national leaderboard.",
     "",
     `Sign in: ${siteUrl}/login`,
     `Security & Privacy Policy: ${siteUrl}/security`,
     "",
-    "If you did not create this account, please ignore the verification link or contact support.",
+    "If you did not create this account, please reset your password or contact support.",
   ].join("\n");
 
   const response = await fetch("https://api.resend.com/emails", {
